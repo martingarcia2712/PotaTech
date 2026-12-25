@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+# Nunca subir la exportación original con marcas temporales
+*respuestas*.xlsx
+encuesta_160.csv
