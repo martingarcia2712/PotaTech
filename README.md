@@ -14,7 +14,7 @@ el ciclo de vida comercial a 48 meses con VAN, recuperación y sensibilidad.
 | Resultados | Distribución por perfil, comparación de utilidad percibida y exploración de cada pregunta con recuentos y porcentajes. |
 | Necesidades | Once necesidades con su evidencia en la encuesta, peso ajustable entre segmentos, importancia 1–5 y peso relativo. |
 | QFD | Matriz necesidades–características técnicas editable (0, 1, 3, 9), puntajes `P_j = Σ w_i r_ij` y prioridad relativa. |
-| Negocio | Demanda a partir de la disposición de uso (P7) y de pago (P12/P13), ciclo de vida de 48 meses, VAN, recuperación, sensibilidad y curva de precio. |
+| Negocio | Escenario base del informe (USD 1 200, USD 900, 132 máquinas) o demanda derivada de la encuesta (P7 y P12/P13); ciclo de vida de 48 meses, VAN, recuperación, sensibilidad y curva de precio. |
 
 ## Ejecución local
 
@@ -54,7 +54,9 @@ Cada `git push` a la rama publicada actualiza la aplicación automáticamente.
   respuestas sobre pelado, tiempo, desperdicio, limpieza, espacio, seguridad y precio; las referidas al corte se
   informan, pero no se trasladan a los requisitos.
 - La simulación del lote es didáctica (modelo de primer orden con constantes supuestas); se reemplazará con ensayos.
-- El simulador de negocio no incluye impuestos, deuda, capital de trabajo ni valor residual. El tamaño del mercado,
+  Representa la peladora del informe: cámara fija abrasiva, disco giratorio en el fondo y descarga con el disco en giro lento.
+- Con sus valores iniciales, el simulador reproduce el escenario comercial del informe (132 máquinas, USD 31 424 de
+  utilidad acumulada). El simulador de negocio no incluye impuestos, deuda, capital de trabajo ni valor residual. El tamaño del mercado,
   los costos y el precio son supuestos editables que deben justificarse con fuentes y cotizaciones.
 - La muestra de negocios es pequeña (n = 16): cada respuesta equivale a 6,25 puntos porcentuales.
 

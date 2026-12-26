@@ -23,16 +23,16 @@ NECESIDADES = [
          respuesta="Componentes comerciales de bajo costo (ESP32, celda de carga, sensor RGB) sobre una estructura existente."),
     dict(id="N4", necesidad="Operación segura",
          evidencia={"N_P9": ["Seguridad"], "H_P9": ["Seguridad al usarlo"]},
-         respuesta="Arranque y parada gobernados por el controlador, enclavamiento de tapa y paro de emergencia."),
+         respuesta="Enclavamiento cableado de la tapa y paro de emergencia, independientes del programa; rampas del variador."),
     dict(id="N5", necesidad="Limpieza fácil e higiénica",
          evidencia={"N_P9": ["Facilidad de limpieza"], "N_P10": ["Dificultad de limpieza"],
                     "H_P4": ["Limpiar los utensilios después de preparar"], "H_P9": ["Facilidad de limpieza"],
                     "H_P10": ["Sería difícil o peligroso de lavar"]},
-         respuesta="Enjuague con la electroválvula al final del ciclo y acceso al tambor sin herramientas."),
+         respuesta="Enjuague con la electroválvula al final del ciclo y acceso a la cámara sin herramientas."),
     dict(id="N6", necesidad="Equipo compacto",
          evidencia={"N_P10": ["Falta de espacio"], "H_P9": ["Tamaño compacto (que no ocupe mucho espacio)"],
                     "H_P10": ["Ocuparía demasiado espacio en la cocina"]},
-         respuesta="Tablero de control integrado al bastidor; sin equipos auxiliares externos."),
+         respuesta="Módulo electrónico compacto y desmontable en la propia máquina; sin equipos auxiliares externos."),
     dict(id="N7", necesidad="Menos mano de obra por lote",
          evidencia={"N_P9": ["Ahorro de mano de obra"]},
          respuesta="El operador solo carga y descarga: pesaje, agua, velocidad y parada son automáticos."),
@@ -142,36 +142,45 @@ def qfd(pesos: pd.Series, relaciones: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # 3. Lazo cerrado: simulación ilustrativa de un lote.
 # ---------------------------------------------------------------------------
-def simular_lote(masa_kg: float, objetivo: float, frecuencia_hz: float, dt: float = 1.0) -> pd.DataFrame:
+def simular_lote(masa_kg: float, objetivo: float, frecuencia_hz: float, t_max_s: float = 600,
+                 f_descarga_hz: float = 15.0, dt: float = 1.0) -> pd.DataFrame:
     """Modelo didáctico de primer orden (parámetros supuestos, no medidos).
 
-    Grado de pelado: dP/dt = k·(1 − P), con k proporcional a la velocidad del tambor
+    Grado de pelado: dP/dt = k·(1 − P), con k proporcional a la velocidad del disco
     y decreciente con la masa del lote. La pérdida de pulpa crece con el tiempo de contacto.
-    El ESP32 detiene el motor y cierra la electroválvula cuando P ≥ objetivo.
+    Estados: tara y carga → arranque (rampa del variador y apertura de la electroválvula)
+    → pelado → detención (P ≥ umbral o temporizador de seguridad: se cierra la válvula
+    y el variador reduce la velocidad) → descarga con el disco en giro lento.
     """
-    rpm_tambor_60 = 1110 * 54 / 154          # motor de placa a 60 Hz y relación de poleas 54/154
-    rpm = rpm_tambor_60 * frecuencia_hz / 60
+    rpm_disco_60 = 1110 * 54 / 154            # motor de placa a 60 Hz y poleas de 54 y 154 mm (≈ 390 rpm)
+    rpm = rpm_disco_60 * frecuencia_hz / 60
     k = 0.0105 * (rpm / 390) * (11.34 / max(masa_kg, 0.5)) ** 0.35   # 1/s, supuesto
-    t, p, filas = 0.0, 0.0, []
-    rampa = 4.0                                   # s de rampa de aceleración del variador
-    fase = "Pesaje"
-    while t <= 900:
-        if t < 3:
-            fase, f_act, valv = "Pesaje", 0.0, 0
-        elif p < objetivo:
+    rampa, t_carga, t_descarga = 4.0, 3.0, 15.0
+    t, p, filas, fin_pelado, motivo = 0.0, 0.0, [], None, "umbral"
+    while True:
+        if t < t_carga:
+            fase, f_act, valv = "Tara y carga", 0.0, 0
+        elif fin_pelado is None and p < objetivo and t - t_carga < t_max_s:
             fase = "Pelado"
-            f_act = min(frecuencia_hz, frecuencia_hz * (t - 3) / rampa)
+            f_act = min(frecuencia_hz, frecuencia_hz * (t - t_carga) / rampa)
             valv = 1
             p += k * (f_act / frecuencia_hz) * (1 - p) * dt
         else:
-            fase, f_act, valv = "Descarga", 0.0, 0
-        perdida = 1.2 + 0.0085 * max(t - 3, 0) * (frecuencia_hz / 60) if fase != "Pesaje" else 0.0
+            if fin_pelado is None:
+                fin_pelado = t
+                motivo = "umbral" if p >= objetivo else "temporizador"
+            fase, f_act, valv = "Descarga", min(f_descarga_hz, frecuencia_hz), 0
+        contacto = min(t, fin_pelado if fin_pelado is not None else t) - t_carga
+        perdida = 1.2 + 0.0085 * max(contacto, 0) * (frecuencia_hz / 60) if t >= t_carga else 0.0
         filas.append(dict(t=t, fase=fase, P=min(p, 1.0) * 100, f=f_act, valvula=valv,
                           masa=masa_kg * (1 - perdida / 100)))
-        if fase == "Descarga" and filas[-2]["fase"] == "Descarga":
+        if fin_pelado is not None and t - fin_pelado >= t_descarga:
             break
         t += dt
-    return pd.DataFrame(filas)
+    out = pd.DataFrame(filas)
+    out.attrs["motivo"] = motivo
+    out.attrs["fin_pelado"] = fin_pelado
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -182,9 +191,17 @@ PESOS_INTENCION = {
     "Probablemente no la utilizaría": 0.0, "Definitivamente no la utilizaría": 0.0,
 }
 
+# Escenario base del informe (Sección 1.6 y anexo comercial): 16 trimestres, USD 1 200 de precio,
+# USD 900 de costo variable, USD 150 de costo fijo por trimestre, garantía del 1,5 % de los ingresos,
+# promoción de USD 350, 250, 150 y 100 por trimestre según la etapa y capital de referencia de USD 6 000.
+UNIDADES_INFORME = [1, 2, 3, 4, 6, 8, 10, 12, 12, 14, 14, 14, 11, 9, 7, 5]
+ETAPAS_INFORME = ["Introducción", "Crecimiento", "Madurez", "Declive"]
+PROMO_TRIMESTRAL = {"Desarrollo": 0, "Introducción": 350, "Crecimiento": 250, "Introducción y crecimiento": 300,
+                    "Madurez": 150, "Saturación": 150, "Declive": 100}
+
 DEFAULT = dict(
-    mercado=2000, conversion=0.30, precio=1400, variable=950, fijo=180, inversion=6000, activo=3000,
-    capacidad=8, inflacion=0.03, precio_var=0.0, descuento=0.12,
+    modo="informe", mercado=2000, conversion=0.30, precio=1200, variable=900, fijo=50, garantia=0.015,
+    inversion=6000, activo=0, capacidad=8, inflacion=0.0, precio_var=0.0, descuento=0.12,
     lanzamiento=4, madurez=16, saturacion=28, declive=38, cola=0.25, filtro="P13",
 )
 
@@ -217,22 +234,44 @@ def potencial(neg: pd.DataFrame, p: dict) -> float:
     return p["mercado"] * float((peso * ok).mean())
 
 
+def _reparto(valores: list[float], partes: int = 3) -> np.ndarray:
+    """Reparte cada valor trimestral en meses enteros con redondeo por diferencias acumuladas."""
+    mensual = np.repeat(np.asarray(valores, dtype=float) / partes, partes)
+    return np.diff(np.r_[0, np.floor(np.cumsum(mensual) + 1e-9)]).astype(int)
+
+
 def calcular(neg: pd.DataFrame, p: dict) -> tuple[pd.DataFrame, dict]:
-    pot = potencial(neg, p)
+    """Ciclo comercial mensual a 48 meses.
+
+    modo «informe»: ventas del escenario base del informe (132 máquinas en 16 trimestres).
+    modo «encuesta»: demanda = potencial de la encuesta distribuido con la curva de ciclo de vida.
+    """
     meses = np.arange(1, 49)
-    nodos = [1, p["lanzamiento"], p["madurez"], p["declive"], 48]
-    niveles = [0, 0.12, 1, 1, p["cola"]]
-    curva = np.interp(meses, nodos, niveles)
-    curva[meses < p["lanzamiento"]] = 0
-    deseada = pot * curva / curva.sum() if curva.sum() else np.zeros(48)
-    demanda = np.diff(np.r_[0, np.floor(np.cumsum(deseada) + 1e-9)]).astype(int)
-    ventas = np.minimum(demanda, p["capacidad"]).astype(int)
     anio = (meses - 1) // 12
+    if p["modo"] == "informe":
+        unidades = [u * p.get("factor_ventas", 1.0) for u in UNIDADES_INFORME]
+        demanda = _reparto(unidades)
+        pot = float(sum(unidades))
+        etapa = np.array([ETAPAS_INFORME[(m - 1) // 12] for m in meses])
+    else:
+        pot = potencial(neg, p) * p.get("factor_ventas", 1.0)
+        nodos = [1, p["lanzamiento"], p["madurez"], p["declive"], 48]
+        niveles = [0, 0.12, 1, 1, p["cola"]]
+        curva = np.interp(meses, nodos, niveles)
+        curva[meses < p["lanzamiento"]] = 0
+        deseada = pot * curva / curva.sum() if curva.sum() else np.zeros(48)
+        demanda = np.diff(np.r_[0, np.floor(np.cumsum(deseada) + 1e-9)]).astype(int)
+        etapa = np.select(
+            [meses < p["lanzamiento"], meses < p["madurez"], meses < p["saturacion"], meses < p["declive"]],
+            ["Desarrollo", "Introducción y crecimiento", "Madurez", "Saturación"], default="Declive")
+    ventas = np.minimum(demanda, p["capacidad"]).astype(int)
     precio = p["precio"] * (1 + p["precio_var"]) ** anio
     costo = p["variable"] * (1 + p["inflacion"]) ** anio
     fijo = p["fijo"] * (1 + p["inflacion"]) ** anio
     ingresos, variable = ventas * precio, ventas * costo
-    ebitda = ingresos - variable - fijo
+    garantia = p["garantia"] * ingresos
+    promocion = np.array([PROMO_TRIMESTRAL[e] / 3 for e in etapa])
+    ebitda = ingresos - variable - fijo - garantia - promocion
     dep = np.full(48, p["activo"] / 48)
     flujo = ebitda.copy()
     flujo[0] -= p["inversion"]
@@ -240,13 +279,11 @@ def calcular(neg: pd.DataFrame, p: dict) -> tuple[pd.DataFrame, dict]:
     tasa = (1 + p["descuento"]) ** (1 / 12) - 1
     van = -p["inversion"] + float(np.sum(ebitda / (1 + tasa) ** meses))
     rec = np.flatnonzero(acumulado >= 0)
-    etapa = np.select(
-        [meses < p["lanzamiento"], meses < p["madurez"], meses < p["saturacion"], meses < p["declive"]],
-        ["Desarrollo", "Introducción y crecimiento", "Madurez", "Saturación"], default="Declive")
     tabla = pd.DataFrame({
         "Mes": meses, "Año": anio + 1, "Etapa": etapa, "Demanda": demanda, "Ventas": ventas,
         "Demanda no atendida": demanda - ventas, "Precio": precio, "Ingresos": ingresos,
-        "Costo variable": variable, "Costo fijo": fijo, "EBITDA": ebitda, "Depreciación": dep,
-        "Utilidad operativa": ebitda - dep, "Flujo neto": flujo, "Caja acumulada": acumulado,
+        "Costo variable": variable, "Costo fijo": fijo, "Garantía": garantia, "Promoción": promocion,
+        "EBITDA": ebitda, "Depreciación": dep, "Utilidad operativa": ebitda - dep, "Flujo neto": flujo,
+        "Caja acumulada": acumulado,
     })
     return tabla, dict(potencial=pot, van=van, recuperacion=int(rec[0] + 1) if len(rec) else None)

@@ -24,7 +24,7 @@
 <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#00b894"/></marker>
 </defs>
 <!-- consigna -->
-<rect class="b pla" x="8" y="120" width="92" height="44"/><text class="t" x="54" y="139" text-anchor="middle">Consigna</text><text class="s" x="54" y="154" text-anchor="middle">grado P*</text>
+<rect class="b pla" x="8" y="120" width="92" height="44"/><text class="t" x="54" y="139" text-anchor="middle">Umbral</text><text class="s" x="54" y="154" text-anchor="middle">de pelado P*</text>
 <path class="ln" d="M100,142 H119" marker-end="url(#ar)"/>
 <circle cx="135" cy="142" r="15" fill="white" stroke="#5b645f" stroke-width="1.6"/><text class="t" x="135" y="147" text-anchor="middle">Σ</text>
 <text class="s" x="123" y="170">−</text>
@@ -36,7 +36,7 @@
 <rect class="b act" x="295" y="118" width="98" height="48"/><text class="t" x="344" y="139" text-anchor="middle">Variador</text><text class="s" x="344" y="154" text-anchor="middle">velocidad</text>
 <path class="ln" d="M393,142 H423" marker-end="url(#ar)"/>
 <!-- planta -->
-<rect class="b pla" x="425" y="110" width="124" height="64"/><text class="t" x="487" y="136" text-anchor="middle">Motor y tambor</text><text class="s" x="487" y="152" text-anchor="middle">pelado abrasivo</text>
+<rect class="b pla" x="425" y="110" width="124" height="64"/><text class="t" x="487" y="136" text-anchor="middle">Motor y disco</text><text class="s" x="487" y="152" text-anchor="middle">cámara abrasiva</text>
 <path class="ln" d="M549,142 H596" marker-end="url(#ar)"/><text class="s" x="600" y="139">papa</text><text class="s" x="600" y="152">pelada</text>
 <!-- celda de carga (prealimentación) -->
 <rect class="b sen" x="425" y="18" width="124" height="42"/><text class="t" x="487" y="37" text-anchor="middle">Celda de carga</text><text class="s" x="487" y="51" text-anchor="middle">masa del lote</text>

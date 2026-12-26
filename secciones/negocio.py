@@ -16,47 +16,65 @@ neg = df[df.perfil == NEGOCIO]
 estilo.encabezado(
     "Ciclo de vida comercial",
     "Simulador de negocio a 48 meses",
-    "La demanda parte de las 16 respuestas reales de negocios: su disposición a usar el equipo (P7) y su disposición "
-    "de pago (P12 o P13). El resto son supuestos editables que el informe debe justificar con cotizaciones y fuentes.",
+    "Parte del escenario base del informe (USD 1 200 de precio, USD 900 de costo variable y 132 máquinas en cuatro "
+    "años) y permite contrastarlo con la demanda que se deriva de las 16 respuestas reales de negocios. Todos los "
+    "supuestos son editables y deben respaldarse con cotizaciones y fuentes.",
 )
 
 p = DEFAULT.copy()
 with st.expander("Supuestos del escenario", expanded=True, icon=":material/tune:"):
-    esc = st.segmented_control("Escenario", ["Conservador", "Base", "Optimista"], default="Base")
+    modos = {"informe": "Escenario base del informe", "encuesta": "Demanda según la encuesta"}
+    m1, m2 = st.columns([1.4, 1], gap="large")
+    p["modo"] = m1.segmented_control("Volumen de ventas", list(modos), format_func=modos.get, default="informe") or "informe"
+    esc = m2.segmented_control("Escenario", ["Conservador", "Base", "Optimista"], default="Base") or "Base"
     a, b, c = st.columns(3, gap="large")
     with a:
-        st.markdown("**Mercado y demanda**")
-        p["mercado"] = st.number_input("Negocios en el mercado objetivo", 100, 50000, DEFAULT["mercado"], 100,
-                                       help="Supuesto: establecimientos de comida que pelan papa en la ciudad objetivo. "
-                                            "Sustituir por un dato de catastro citado en el informe.")
-        p["conversion"] = st.slider("Conversión de intención a compra", 0.05, 1.0, DEFAULT["conversion"], 0.05)
-        etiquetas = {"P13": "Umbral «demasiado costosa» (P13)", "P12": "Precio máximo declarado (P12)", "Ninguno": "Sin filtro de precio"}
-        p["filtro"] = st.selectbox("Filtro de disposición de pago", list(etiquetas), format_func=etiquetas.get)
+        if p["modo"] == "informe":
+            st.markdown("**Ventas supuestas**")
+            st.caption("1, 2, 3 y 4 máquinas por trimestre en la introducción; 6, 8, 10 y 12 en el crecimiento; "
+                       "12, 14, 14 y 14 en la madurez; 11, 9, 7 y 5 en el declive (132 en total), repartidas por mes.")
+            etiquetas = {"P13": "Umbral «demasiado costosa» (P13)", "P12": "Precio máximo declarado (P12)"}
+            p["filtro"] = st.selectbox("Contraste con la disposición de pago", list(etiquetas), format_func=etiquetas.get)
+        else:
+            st.markdown("**Mercado y demanda**")
+            p["mercado"] = st.number_input("Negocios en el mercado objetivo", 100, 50000, DEFAULT["mercado"], 100,
+                                           help="Supuesto: establecimientos de comida que pelan papa en la ciudad "
+                                                "objetivo. Sustituir por un dato de catastro citado en el informe.")
+            p["conversion"] = st.slider("Conversión de intención a compra", 0.05, 1.0, DEFAULT["conversion"], 0.05)
+            etiquetas = {"P13": "Umbral «demasiado costosa» (P13)", "P12": "Precio máximo declarado (P12)",
+                         "Ninguno": "Sin filtro de precio"}
+            p["filtro"] = st.selectbox("Filtro de disposición de pago", list(etiquetas), format_func=etiquetas.get)
     with b:
         st.markdown("**Precio y costos (USD)**")
         p["precio"] = st.number_input("Precio de venta por máquina", 200, 10000, DEFAULT["precio"], 50)
         p["variable"] = st.number_input("Costo variable por máquina", 100, 10000, DEFAULT["variable"], 50,
-                                        help="Materiales, sensores, ESP32, variador y mano de obra directa.")
-        p["fijo"] = st.number_input("Costos fijos mensuales", 0, 20000, DEFAULT["fijo"], 10)
-        p["inversion"] = st.number_input("Inversión inicial", 0, 500000, DEFAULT["inversion"], 500)
-        p["activo"] = min(p["inversion"], DEFAULT["activo"])
+                                        help="Provisional: se estimó para el concepto anterior y aún no incorpora de "
+                                             "forma explícita el paquete de automatización.")
+        p["fijo"] = st.number_input("Costo fijo mensual", 0, 20000, DEFAULT["fijo"], 10,
+                                    help="USD 150 por trimestre en el informe.")
+        p["garantia"] = st.slider("Reserva de garantía (% de ingresos)", 0.0, 10.0, DEFAULT["garantia"] * 100, 0.5) / 100
+        p["inversion"] = st.number_input("Capital de referencia (inversión inicial)", 0, 500000, DEFAULT["inversion"], 500)
     with c:
         st.markdown("**Operación y ciclo de vida**")
         p["capacidad"] = st.slider("Capacidad de fabricación (máquinas/mes)", 1, 40, DEFAULT["capacidad"])
         p["descuento"] = st.slider("Tasa de descuento anual", 0.0, 0.4, DEFAULT["descuento"], 0.01)
         p["inflacion"] = st.slider("Crecimiento anual de costos", 0.0, 0.2, DEFAULT["inflacion"], 0.01)
-        lan, mad = st.slider("Salida al mercado y madurez (mes)", 2, 30, (DEFAULT["lanzamiento"], DEFAULT["madurez"]))
-        sat, dec = st.slider("Saturación y declive (mes)", 6, 47, (DEFAULT["saturacion"], DEFAULT["declive"]))
-        mad = max(mad, lan + 1)
-        sat = max(sat, mad + 1)
-        dec = min(max(dec, sat + 1), 47)
-        p.update(lanzamiento=lan, madurez=mad, saturacion=sat, declive=dec)
+        if p["modo"] == "encuesta":
+            lan, mad = st.slider("Salida al mercado y madurez (mes)", 2, 30, (DEFAULT["lanzamiento"], DEFAULT["madurez"]))
+            sat, dec = st.slider("Saturación y declive (mes)", 6, 47, (DEFAULT["saturacion"], DEFAULT["declive"]))
+            mad = max(mad, lan + 1)
+            sat = max(sat, mad + 1)
+            dec = min(max(dec, sat + 1), 47)
+            p.update(lanzamiento=lan, madurez=mad, saturacion=sat, declive=dec)
+        else:
+            st.caption("Etapas del informe: introducción (meses 1–12), crecimiento (13–24), madurez (25–36) y "
+                       "declive (37–48).")
 
 if esc == "Conservador":
-    p["conversion"] *= 0.7
+    p["factor_ventas"] = 0.7
     p["variable"] *= 1.15
 elif esc == "Optimista":
-    p["conversion"] = min(1.0, p["conversion"] * 1.25)
+    p["factor_ventas"] = 1.25
     p["variable"] *= 0.9
 
 tabla, k = calcular(neg, p)
@@ -82,18 +100,22 @@ aceptan = (pd.Series(neg["N_P7"].map(PESOS_INTENCION)).gt(0)).sum()
 acept = int(acepta_precio(neg, p["precio"], p["filtro"]).sum())
 if p["filtro"] != "Ninguno":
     st.info(f"Con un precio de USD {p['precio']:,}".replace(",", ".") + f", {acept} de {len(neg)} negocios encuestados lo "
-            "aceptarían según el filtro elegido. Esta brecha entre precio y disposición de pago es el hallazgo económico "
-            "central: revísela en la pestaña «Precio frente a disposición».", icon=":material/info:")
-estilo.nota(
-    f"Potencial = negocios del mercado × promedio de (peso de intención × conversión × acepta el precio) sobre las "
-    f"{len(neg)} respuestas. Pesos de intención: definitivamente 1, probablemente 0,5, tal vez 0,2, otras 0 "
-    f"({aceptan} de {len(neg)} negocios con peso mayor que cero)."
-)
+            "aceptarían según su respuesta a " + p["filtro"] + ". Esta brecha entre precio y disposición de pago es el "
+            "hallazgo económico central: revísela en la pestaña «Precio frente a disposición».", icon=":material/info:")
+if p["modo"] == "encuesta":
+    estilo.nota(
+        f"Potencial = negocios del mercado × promedio de (peso de intención × conversión × acepta el precio) sobre las "
+        f"{len(neg)} respuestas. Pesos de intención: definitivamente 1, probablemente 0,5, tal vez 0,2, otras 0 "
+        f"({aceptan} de {len(neg)} negocios con peso mayor que cero)."
+    )
+else:
+    estilo.nota("Con los valores iniciales, el simulador reproduce el anexo comercial del informe: 132 máquinas y "
+                "USD 31 424 de utilidad acumulada. Añade el VAN mensual y la recuperación con la inversión en el mes 0.")
 
 t1, t2, t3, t4, t5 = st.tabs(["Demanda y ciclo", "Resultados y caja", "Sensibilidad", "Precio frente a disposición",
                               "Fórmulas y límites"])
-colores_etapa = {"Desarrollo": "#eceeec", "Introducción y crecimiento": "#eef5fe", "Madurez": "#e8f1ec",
-                 "Saturación": "#fff4ec", "Declive": "#fbeaea"}
+colores_etapa = {"Desarrollo": "#eceeec", "Introducción y crecimiento": "#eef5fe", "Introducción": "#eef5fe",
+                 "Crecimiento": "#f1f0fd", "Madurez": "#e8f1ec", "Saturación": "#fff4ec", "Declive": "#fbeaea"}
 
 
 def bandas(fig):
@@ -113,7 +135,7 @@ with t1:
     fig.update_layout(title="Demanda y ventas mensuales (máquinas)", height=420, margin=dict(t=80),
                       xaxis=dict(title="Mes", dtick=6), yaxis=dict(title="Máquinas/mes"), bargap=0.15)
     estilo.grafico(bandas(fig))
-    anual = tabla.groupby("Año")[["Demanda", "Ventas", "Demanda no atendida", "Ingresos", "EBITDA", "Utilidad operativa"]].sum()
+    anual = tabla.groupby("Año")[["Ventas", "Demanda no atendida", "Ingresos", "Garantía", "Promoción", "Utilidad operativa"]].sum()
     st.dataframe(anual.style.format(lambda v: f"{v:,.0f}".replace(",", ".")), use_container_width=True)
     st.caption("La curva describe ventas mensuales, no adopción acumulada. Las unidades no atendidas por capacidad se pierden.")
 
@@ -157,7 +179,7 @@ with t3:
         for f_ in fp:
             q = p.copy()
             q["precio"] *= f_
-            q["conversion"] = min(1.0, q["conversion"] * c_)
+            q["factor_ventas"] = p.get("factor_ventas", 1.0) * c_
             fila.append(calcular(neg, q)[1]["van"])
         z.append(fila)
     lim = max(abs(np.min(z)), abs(np.max(z)), 1)
@@ -165,12 +187,13 @@ with t3:
         z=z, x=[f"{f:.0%}" for f in fp], y=[f"{c:.0%}" for c in fc], zmin=-lim, zmax=lim, colorscale=DIVERGENTE,
         xgap=3, ygap=3, text=[[f"{v:,.0f}".replace(",", ".") for v in fila] for fila in z], texttemplate="%{text}",
         colorbar=dict(title="VAN (USD)", thickness=12, outlinewidth=0),
-        hovertemplate="Precio %{x} del base · conversión %{y}<br>VAN USD %{z:,.0f}<extra></extra>"))
-    fig.update_layout(title="VAN ante cambios de precio y conversión", height=430,
-                      xaxis=dict(title="Precio relativo al escenario", type="category"), yaxis=dict(title="Conversión relativa", type="category"))
+        hovertemplate="Precio %{x} del base · volumen %{y}<br>VAN USD %{z:,.0f}<extra></extra>"))
+    fig.update_layout(title="VAN ante cambios de precio y volumen de ventas", height=430,
+                      xaxis=dict(title="Precio relativo al escenario", type="category"), yaxis=dict(title="Volumen de ventas relativo", type="category"))
     estilo.grafico(fig)
-    st.caption("La disposición de pago se vuelve a filtrar en cada precio: subirlo puede reducir compradores. "
-               "Escenarios deterministas, sin probabilidades.")
+    st.caption("En el modo de encuesta, la disposición de pago se vuelve a filtrar en cada precio, de modo que subirlo puede "
+               "reducir compradores; en el escenario del informe el volumen no depende del precio. Escenarios "
+               "deterministas, sin probabilidades.")
 
 with t4:
     precios = np.arange(100, 3101, 50)
@@ -196,10 +219,11 @@ with t4:
 with t5:
     st.markdown(
         """
-- **Potencial** = negocios del mercado × promedio (peso de intención × conversión × indicador de precio aceptado).
-- **Demanda mensual**: el potencial se distribuye con una curva lineal por tramos (salida, madurez, declive) y se redondea por diferencias acumuladas. **Ventas** = mín(demanda, capacidad).
-- **Ingresos** = ventas × precio · **EBITDA** = ingresos − costos variables − costos fijos · **Utilidad operativa** = EBITDA − depreciación lineal a 48 meses.
-- **VAN** = −inversión + Σ EBITDA<sub>m</sub> / (1 + i<sub>m</sub>)<sup>m</sup>, con i<sub>m</sub> = (1 + i<sub>anual</sub>)<sup>1/12</sup> − 1. **Recuperación**: primer mes con caja acumulada ≥ 0, sin descuento.
+- **Escenario del informe**: ventas trimestrales supuestas (132 máquinas en 16 trimestres) repartidas en meses con redondeo por diferencias acumuladas. Es el escenario de la Sección 1.6 y del anexo comercial.
+- **Demanda según la encuesta**: potencial = negocios del mercado × promedio (peso de intención × conversión × indicador de precio aceptado), distribuido con una curva lineal por tramos (salida, madurez, declive). **Ventas** = mín(demanda, capacidad).
+- **Ingresos** = ventas × precio · **Garantía** = 1,5 % de los ingresos · **Promoción** = USD 350, 250, 150 y 100 por trimestre según la etapa (en el modo de encuesta: 300 en introducción y crecimiento, 150 en madurez y saturación, 100 en declive).
+- **EBITDA** = ingresos − costos variables − costos fijos − garantía − promoción. Sin depreciación, como en el informe, salvo que se modifique el código.
+- **VAN** = −inversión + Σ EBITDA<sub>m</sub> / (1 + i<sub>m</sub>)<sup>m</sup>, con i<sub>m</sub> = (1 + i<sub>anual</sub>)<sup>1/12</sup> − 1. **Recuperación**: primer mes con caja acumulada ≥ 0, sin descuento. El informe interpola 20,5 meses; el simulador, que trabaja por meses enteros, da el mes 21.
 - **Límites**: sin impuestos, deuda, capital de trabajo, valor residual, posventa ni reinversión. Cuatro años es una hipótesis docente, no una vida útil demostrada. La muestra de negocios es pequeña (n = 16): una respuesta mueve el potencial en 6,25 %.
 """,
         unsafe_allow_html=True,
