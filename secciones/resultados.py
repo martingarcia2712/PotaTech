@@ -9,9 +9,10 @@ df = cargar()
 
 estilo.encabezado(
     "Procesamiento estadístico",
-    "Resultados por perfil",
+    "Resultados <span class='pt-acc'>por perfil</span>",
     "Recuentos y porcentajes de cada grupo con su propio denominador. En los negocios (n = 16) una respuesta "
     "equivale a 6,25 puntos porcentuales; en selección múltiple los porcentajes pueden sumar más de 100 %.",
+    numero="02",
 )
 
 izq, der = st.columns([1, 1.35], gap="large")
@@ -71,8 +72,7 @@ g, t = st.columns([1.6, 1], gap="medium")
 with g:
     estilo.grafico(graficos.barras(tabla, f"{p.numero} · {p.corto}  (n = {tabla.attrs['n']})", color, 38))
 with t:
-    st.dataframe(tabla, hide_index=True, use_container_width=True,
-                 column_config={"%": st.column_config.ProgressColumn("%", format="%.1f %%", min_value=0, max_value=100)})
+    st.dataframe(estilo.tabla_es(tabla, {"%": 1}), hide_index=True, use_container_width=True)
     if p.tipo == "multiple":
         st.caption("Selección múltiple: el porcentaje se calcula sobre quienes respondieron la pregunta.")
     if "corte" in p.texto.lower():

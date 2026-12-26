@@ -9,9 +9,10 @@ df = cargar()
 
 estilo.encabezado(
     "Instrumento",
-    "Cuestionario aplicado",
+    "Cuestionario <span class='pt-acc'>aplicado</span>",
     "Encuesta en línea de 13 preguntas con dos ramas. La primera pregunta identifica el perfil y dirige a cada "
     "participante a las preguntas de su contexto: negocios de alimentos u hogares.",
+    numero="01",
 )
 
 c1, c2, c3, c4 = st.columns(4)
@@ -30,7 +31,7 @@ c.markdown(estilo.tarjeta("Fin del formulario", "Quienes declararon que no cocin
                           "en P1; cuentan solo en la distribución de perfiles.", "10 respuestas"), unsafe_allow_html=True)
 
 estilo.nota(
-    "Lectura honesta del instrumento: el cuestionario se aplicó cuando el concepto contemplaba pelado y corte. "
+    "Alcance del instrumento: el cuestionario se aplicó cuando el concepto contemplaba pelado y corte. "
     "Para la peladora automatizada se usan las respuestas sobre pelado, tiempo, desperdicio, limpieza, espacio, "
     "seguridad y precio; las opciones referidas al corte se informan, pero no se trasladan a los requisitos."
 )

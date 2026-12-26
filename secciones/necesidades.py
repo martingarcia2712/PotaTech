@@ -12,10 +12,11 @@ n_neg, n_hog = (df.perfil == NEGOCIO).sum(), (df.perfil == HOGAR).sum()
 
 estilo.encabezado(
     "Voz del cliente",
-    "Jerarquización de necesidades",
+    "Jerarquización de <span class='pt-acc'>necesidades</span>",
     "Cada necesidad de la peladora automatizada se sostiene en respuestas concretas de la encuesta. Su importancia "
     "combina cuántas personas de cada segmento la mencionaron, con un peso mayor para los negocios, que son el usuario "
     "objetivo de un equipo de 25 lb por lote.",
+    numero="03",
 )
 
 w = st.slider("Peso del segmento de negocios en el puntaje combinado", 0.0, 1.0,
@@ -68,14 +69,11 @@ vista = t.assign(
     Hogares=[f"{m} de {n_hog}" if _tiene(i, "H_") else "—" for i, m in zip(t.ID, t.m_hog)],
 )[["Rango", "ID", "Necesidad", "Negocios", "Hogares", "Importancia", "Peso %", "Respuesta"]]
 st.dataframe(
-    vista, hide_index=True, use_container_width=True, height=36 * (len(vista) + 1) + 4,
-    column_config={
-        "Importancia": st.column_config.ProgressColumn("Importancia", format="%.2f", min_value=0, max_value=5),
-        "Peso %": st.column_config.NumberColumn("Peso %", format="%.1f"),
-        "Respuesta": st.column_config.TextColumn("Cómo responde la máquina", width="large"),
-    },
+    estilo.tabla_es(vista, {"Importancia": 2, "Peso %": 1}), hide_index=True, use_container_width=True,
+    height=36 * (len(vista) + 1) + 4,
+    column_config={"Respuesta": st.column_config.TextColumn("Cómo responde la máquina", width="large")},
 )
-st.download_button("Descargar jerarquización (CSV)", t.to_csv(index=False).encode("utf-8-sig"),
+st.download_button("Descargar jerarquización (CSV)", t.round(4).to_csv(index=False).encode("utf-8-sig"),
                    "potatech_necesidades.csv", "text/csv", icon=":material/download:")
 
 with st.expander("Método de cálculo y evidencia de cada necesidad"):

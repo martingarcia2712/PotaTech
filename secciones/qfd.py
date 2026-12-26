@@ -15,10 +15,11 @@ nombres = {n["id"]: n["necesidad"] for n in NECESIDADES}
 
 estilo.encabezado(
     "Despliegue de la función de calidad",
-    "Matriz exploratoria necesidades–requisitos",
+    "Matriz exploratoria <span class='pt-acc'>necesidades–requisitos</span>",
     "Primera aproximación a la Casa de la Calidad: las necesidades jerarquizadas se cruzan con características "
     "técnicas medibles de la peladora automatizada. Las relaciones se pueden editar para examinar cómo cambian las "
     "prioridades.",
+    numero="04",
 )
 estilo.nota(f"Pesos de las necesidades tomados de la sección Necesidades ({w:.0%} negocios, {1 - w:.0%} hogares). "
             "Las tres casas formales, con techo de correlaciones y evaluación competitiva, se documentan en el informe.")
@@ -27,14 +28,14 @@ if "rel" not in st.session_state:
     st.session_state.rel = pd.DataFrame(RELACIONES, index=ids, columns=CARACTERISTICAS["Código"])
 
 base = st.session_state.rel.copy()
-base.insert(0, "Peso", jer.loc[ids, "Importancia"].round(2).to_numpy())
+base.insert(0, "Peso", [estilo.num(v, 2) for v in jer.loc[ids, "Importancia"]])
 base.insert(0, "Necesidad", [f"{i} · {nombres[i]}" for i in ids])
 
 with st.expander("Editar matriz de relaciones (0 · 1 · 3 · 9)", expanded=False):
     cfg = {c: st.column_config.SelectboxColumn(c, options=[0, 1, 3, 9], width="small", required=True)
            for c in CARACTERISTICAS["Código"]}
     cfg["Necesidad"] = st.column_config.TextColumn("Necesidad", width="medium", disabled=True)
-    cfg["Peso"] = st.column_config.NumberColumn("Peso", format="%.2f", disabled=True)
+    cfg["Peso"] = st.column_config.TextColumn("Peso", width="small", disabled=True)
     editada = st.data_editor(base, column_config=cfg, hide_index=True, use_container_width=True, key="editor_rel")
     st.session_state.rel = editada[CARACTERISTICAS["Código"]].set_index(pd.Index(ids)).astype(int)
     if st.button("Restablecer relaciones iniciales", icon=":material/restart_alt:"):
@@ -80,10 +81,7 @@ with b:
 st.subheader("Características técnicas priorizadas")
 tabla = res.copy()
 tabla.insert(0, "Prioridad", range(1, len(tabla) + 1))
-st.dataframe(tabla, hide_index=True, use_container_width=True,
-             column_config={"Puntaje": st.column_config.NumberColumn(format="%.1f"),
-                            "Prioridad %": st.column_config.ProgressColumn("Prioridad %", format="%.1f %%", min_value=0,
-                                                                           max_value=float(tabla["Prioridad %"].max()))})
+st.dataframe(estilo.tabla_es(tabla, {"Puntaje": 1, "Prioridad %": 1}), hide_index=True, use_container_width=True)
 st.download_button("Descargar matriz y resultados (CSV)",
                    rel.assign(Peso=jer.loc[ids, "Importancia"].round(3)).to_csv().encode("utf-8-sig"),
                    "potatech_qfd_relaciones.csv", "text/csv", icon=":material/download:")

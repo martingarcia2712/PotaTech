@@ -3,6 +3,7 @@
 Aplicación del proyecto integrador de Diseño de Máquinas (EPN). Ejecutar con:
     streamlit run app.py
 """
+from pathlib import Path
 import importlib
 import os
 import sys
@@ -28,6 +29,7 @@ from potalib import estilo  # noqa: E402
 st.set_page_config(page_title="PotaTech · Peladora automatizada", page_icon="🥔", layout="wide",
                    initial_sidebar_state="collapsed")
 estilo.aplicar()
+st.logo(str(Path(__file__).parent / "assets" / "logo.svg"), size="large")
 
 paginas = [
     st.Page("secciones/inicio.py", title="Proyecto", icon=":material/settings_motion_mode:", default=True),

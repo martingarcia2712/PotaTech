@@ -15,10 +15,11 @@ neg = df[df.perfil == NEGOCIO]
 
 estilo.encabezado(
     "Ciclo de vida comercial",
-    "Simulador de negocio a 48 meses",
+    "Simulador de negocio <span class='pt-acc'>a 48 meses</span>",
     "Parte del escenario base del informe (USD 1 200 de precio, USD 900 de costo variable y 132 máquinas en cuatro "
     "años) y permite contrastarlo con la demanda que se deriva de las 16 respuestas reales de negocios. Todos los "
-    "supuestos son editables y deben respaldarse con cotizaciones y fuentes.",
+    "supuestos son editables para explorar otros escenarios.",
+    numero="05",
 )
 
 p = DEFAULT.copy()
@@ -39,7 +40,7 @@ with st.expander("Supuestos del escenario", expanded=True, icon=":material/tune:
             st.markdown("**Mercado y demanda**")
             p["mercado"] = st.number_input("Negocios en el mercado objetivo", 100, 50000, DEFAULT["mercado"], 100,
                                            help="Supuesto: establecimientos de comida que pelan papa en la ciudad "
-                                                "objetivo. Sustituir por un dato de catastro citado en el informe.")
+                                                "objetivo.")
             p["conversion"] = st.slider("Conversión de intención a compra", 0.05, 1.0, DEFAULT["conversion"], 0.05)
             etiquetas = {"P13": "Umbral «demasiado costosa» (P13)", "P12": "Precio máximo declarado (P12)",
                          "Ninguno": "Sin filtro de precio"}
@@ -48,8 +49,8 @@ with st.expander("Supuestos del escenario", expanded=True, icon=":material/tune:
         st.markdown("**Precio y costos (USD)**")
         p["precio"] = st.number_input("Precio de venta por máquina", 200, 10000, DEFAULT["precio"], 50)
         p["variable"] = st.number_input("Costo variable por máquina", 100, 10000, DEFAULT["variable"], 50,
-                                        help="Provisional: se estimó para el concepto anterior y aún no incorpora de "
-                                             "forma explícita el paquete de automatización.")
+                                        help="Valor del escenario base del informe; se actualizará con las "
+                                             "cotizaciones del paquete de automatización.")
         p["fijo"] = st.number_input("Costo fijo mensual", 0, 20000, DEFAULT["fijo"], 10,
                                     help="USD 150 por trimestre en el informe.")
         p["garantia"] = st.slider("Reserva de garantía (% de ingresos)", 0.0, 10.0, DEFAULT["garantia"] * 100, 0.5) / 100
@@ -136,7 +137,7 @@ with t1:
                       xaxis=dict(title="Mes", dtick=6), yaxis=dict(title="Máquinas/mes"), bargap=0.15)
     estilo.grafico(bandas(fig))
     anual = tabla.groupby("Año")[["Ventas", "Demanda no atendida", "Ingresos", "Garantía", "Promoción", "Utilidad operativa"]].sum()
-    st.dataframe(anual.style.format(lambda v: f"{v:,.0f}".replace(",", ".")), use_container_width=True)
+    st.dataframe(estilo.tabla_es(anual), use_container_width=True)
     st.caption("La curva describe ventas mensuales, no adopción acumulada. Las unidades no atendidas por capacidad se pierden.")
 
 with t2:
@@ -163,7 +164,7 @@ with t2:
     st.markdown(f"Punto de equilibrio operativo inicial: **{eq} máquinas/mes**." if eq else
                 "Sin punto de equilibrio: el margen unitario no es positivo.")
     with st.expander("Tabla mensual completa"):
-        st.dataframe(tabla.round(0), hide_index=True, use_container_width=True)
+        st.dataframe(estilo.tabla_es(tabla), hide_index=True, use_container_width=True)
     d1, d2 = st.columns(2)
     d1.download_button("Descargar resultados mensuales", tabla.to_csv(index=False).encode("utf-8-sig"),
                        "potatech_48_meses.csv", "text/csv", icon=":material/download:", use_container_width=True)
@@ -212,8 +213,8 @@ with t4:
     st.markdown(
         "Esta curva es la restricción más fuerte del modelo: la mayoría de los negocios declaró precios máximos por "
         "debajo de USD 400, mientras que una peladora automatizada de 25 lb con variador y sensores difícilmente se "
-        "fabrica por ese valor. El informe debe discutir esta brecha (valor del ahorro de mano de obra, segmento de "
-        "mayor volumen, alquiler o financiamiento) en lugar de ocultarla."
+        "fabrica por ese valor. Cerrar esta brecha exige apoyarse en el valor del ahorro de mano de obra, en el "
+        "segmento de mayor volumen o en esquemas de alquiler y financiamiento."
     )
 
 with t5:
@@ -222,9 +223,9 @@ with t5:
 - **Escenario del informe**: ventas trimestrales supuestas (132 máquinas en 16 trimestres) repartidas en meses con redondeo por diferencias acumuladas. Es el escenario de la Sección 1.6 y del anexo comercial.
 - **Demanda según la encuesta**: potencial = negocios del mercado × promedio (peso de intención × conversión × indicador de precio aceptado), distribuido con una curva lineal por tramos (salida, madurez, declive). **Ventas** = mín(demanda, capacidad).
 - **Ingresos** = ventas × precio · **Garantía** = 1,5 % de los ingresos · **Promoción** = USD 350, 250, 150 y 100 por trimestre según la etapa (en el modo de encuesta: 300 en introducción y crecimiento, 150 en madurez y saturación, 100 en declive).
-- **EBITDA** = ingresos − costos variables − costos fijos − garantía − promoción. Sin depreciación, como en el informe, salvo que se modifique el código.
+- **EBITDA** = ingresos − costos variables − costos fijos − garantía − promoción. Sin depreciación, como en el informe.
 - **VAN** = −inversión + Σ EBITDA<sub>m</sub> / (1 + i<sub>m</sub>)<sup>m</sup>, con i<sub>m</sub> = (1 + i<sub>anual</sub>)<sup>1/12</sup> − 1. **Recuperación**: primer mes con caja acumulada ≥ 0, sin descuento. El informe interpola 20,5 meses; el simulador, que trabaja por meses enteros, da el mes 21.
-- **Límites**: sin impuestos, deuda, capital de trabajo, valor residual, posventa ni reinversión. Cuatro años es una hipótesis docente, no una vida útil demostrada. La muestra de negocios es pequeña (n = 16): una respuesta mueve el potencial en 6,25 %.
+- **Límites**: sin impuestos, deuda, capital de trabajo, valor residual, posventa ni reinversión. El horizonte de cuatro años es un supuesto de planificación, no una vida útil demostrada. La muestra de negocios es pequeña (n = 16): una respuesta mueve el potencial en 6,25 %.
 """,
         unsafe_allow_html=True,
     )
