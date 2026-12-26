@@ -3,9 +3,27 @@
 Aplicación del proyecto integrador de Diseño de Máquinas (EPN). Ejecutar con:
     streamlit run app.py
 """
+import importlib
+import os
+import sys
+
 import streamlit as st
 
-from potalib import estilo
+import potalib.datos
+import potalib.estilo
+import potalib.graficos
+import potalib.modelos
+
+# Streamlit Community Cloud actualiza los archivos con cada «git push» sin reiniciar el proceso, de modo que los
+# módulos de potalib ya importados quedarían en su versión anterior. Se recargan cuando su archivo cambia.
+for _nombre in ("potalib.estilo", "potalib.datos", "potalib.graficos", "potalib.modelos"):
+    _mod = sys.modules[_nombre]
+    _mtime = os.path.getmtime(_mod.__file__)
+    if getattr(_mod, "_mtime_cargado", None) != _mtime:
+        _mod = importlib.reload(_mod)
+        _mod._mtime_cargado = _mtime
+
+from potalib import estilo  # noqa: E402
 
 st.set_page_config(page_title="PotaTech · Peladora automatizada", page_icon="🥔", layout="wide",
                    initial_sidebar_state="collapsed")
