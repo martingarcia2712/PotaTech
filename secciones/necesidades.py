@@ -19,9 +19,9 @@ estilo.encabezado(
     numero="03",
 )
 
-w = st.slider("Peso del segmento de negocios en el puntaje combinado", 0.0, 1.0,
-              st.session_state.get("w_neg", 0.7), 0.05,
-              help="0 = solo hogares · 1 = solo negocios. La matriz QFD usa este mismo valor.")
+w = st.slider("Peso del segmento de negocios en el puntaje combinado", 0, 100,
+              round(st.session_state.get("w_neg", 0.7) * 100), 5, format="%d %%",
+              help="0 % = solo hogares · 100 % = solo negocios. La matriz QFD usa este mismo valor.") / 100
 st.session_state["w_neg"] = w
 t = jerarquizar(df, w)
 st.session_state["pesos_necesidades"] = t.set_index("ID")["Importancia"]
@@ -36,7 +36,7 @@ st.write("")
 orden = t.iloc[::-1]
 fig = make_subplots(rows=1, cols=2, shared_yaxes=True, horizontal_spacing=0.04, column_widths=[0.45, 0.55],
                     subplot_titles=("Importancia (1–5)", "Personas que la mencionan (% de su segmento)"))
-fig.add_bar(x=orden.Importancia, y=orden.Necesidad, orientation="h", marker=dict(color=VERDE_MARCA, cornerradius=4),
+fig.add_bar(x=orden.Importancia, y=orden.Necesidad, orientation="h", marker=dict(color="#3b4a42", cornerradius=4),
             text=[estilo.es(f"{v:.2f}") for v in orden.Importancia], textposition="outside", textfont=dict(color=TINTA_2),
             cliponaxis=False, showlegend=False, customdata=orden[["ID", "Peso %"]],
             hovertemplate="<b>%{customdata[0]} · %{y}</b><br>Importancia %{x:.2f} · peso %{customdata[1]:.1f} %<extra></extra>",

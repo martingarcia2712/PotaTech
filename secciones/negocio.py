@@ -41,7 +41,8 @@ with st.expander("Supuestos del escenario", expanded=True, icon=":material/tune:
             p["mercado"] = st.number_input("Negocios en el mercado objetivo", 100, 50000, DEFAULT["mercado"], 100,
                                            help="Supuesto: establecimientos de comida que pelan papa en la ciudad "
                                                 "objetivo.")
-            p["conversion"] = st.slider("Conversión de intención a compra", 0.05, 1.0, DEFAULT["conversion"], 0.05)
+            p["conversion"] = st.slider("Conversión de intención a compra", 5, 100, round(DEFAULT["conversion"] * 100), 5,
+                                        format="%d %%") / 100
             etiquetas = {"P13": "Umbral «demasiado costosa» (P13)", "P12": "Precio máximo declarado (P12)",
                          "Ninguno": "Sin filtro de precio"}
             p["filtro"] = st.selectbox("Filtro de disposición de pago", list(etiquetas), format_func=etiquetas.get)
@@ -53,13 +54,14 @@ with st.expander("Supuestos del escenario", expanded=True, icon=":material/tune:
                                              "cotizaciones del paquete de automatización.")
         p["fijo"] = st.number_input("Costo fijo mensual", 0, 20000, DEFAULT["fijo"], 10,
                                     help="USD 150 por trimestre en el informe.")
-        p["garantia"] = st.slider("Reserva de garantía (% de ingresos)", 0.0, 10.0, DEFAULT["garantia"] * 100, 0.5) / 100
+        p["garantia"] = st.select_slider("Reserva de garantía (% de ingresos)", [x / 2 for x in range(21)],
+                                          DEFAULT["garantia"] * 100, format_func=lambda v: estilo.num(v, 1) + " %") / 100
         p["inversion"] = st.number_input("Capital de referencia (inversión inicial)", 0, 500000, DEFAULT["inversion"], 500)
     with c:
         st.markdown("**Operación y ciclo de vida**")
         p["capacidad"] = st.slider("Capacidad de fabricación (máquinas/mes)", 1, 40, DEFAULT["capacidad"])
-        p["descuento"] = st.slider("Tasa de descuento anual", 0.0, 0.4, DEFAULT["descuento"], 0.01)
-        p["inflacion"] = st.slider("Crecimiento anual de costos", 0.0, 0.2, DEFAULT["inflacion"], 0.01)
+        p["descuento"] = st.slider("Tasa de descuento anual", 0, 40, round(DEFAULT["descuento"] * 100), 1, format="%d %%") / 100
+        p["inflacion"] = st.slider("Crecimiento anual de costos", 0, 20, round(DEFAULT["inflacion"] * 100), 1, format="%d %%") / 100
         if p["modo"] == "encuesta":
             lan, mad = st.slider("Salida al mercado y madurez (mes)", 2, 30, (DEFAULT["lanzamiento"], DEFAULT["madurez"]))
             sat, dec = st.slider("Saturación y declive (mes)", 6, 47, (DEFAULT["saturacion"], DEFAULT["declive"]))
@@ -115,8 +117,8 @@ else:
 
 t1, t2, t3, t4, t5 = st.tabs(["Demanda y ciclo", "Resultados y caja", "Sensibilidad", "Precio frente a disposición",
                               "Fórmulas y límites"])
-colores_etapa = {"Desarrollo": "#eceeec", "Introducción y crecimiento": "#eef5fe", "Introducción": "#eef5fe",
-                 "Crecimiento": "#f1f0fd", "Madurez": "#e8f1ec", "Saturación": "#fff4ec", "Declive": "#fbeaea"}
+colores_etapa = {"Desarrollo": "#f0efec", "Introducción y crecimiento": "#f6f0e6", "Introducción": "#f6f0e6",
+                 "Crecimiento": "#eef6f1", "Madurez": "#e2eee6", "Saturación": "#fbf1df", "Declive": "#f6e7e1"}
 
 
 def bandas(fig):
@@ -144,7 +146,7 @@ with t2:
     caja = pd.concat([pd.DataFrame({"Mes": [0], "Caja acumulada": [-p["inversion"]]}), tabla[["Mes", "Caja acumulada"]]])
     fig = go.Figure()
     fig.add_scatter(x=caja.Mes, y=caja["Caja acumulada"], mode="lines", line=dict(color=VERDE_MARCA, width=2.5),
-                    fill="tozeroy", fillcolor="rgba(31,94,59,0.08)", name="Caja acumulada",
+                    fill="tozeroy", fillcolor="rgba(31,112,72,0.08)", name="Caja acumulada",
                     hovertemplate="Mes %{x}<br>USD %{y:,.0f}<extra></extra>")
     fig.add_hline(y=0, line=dict(color=BORDE, width=1.2))
     if k["recuperacion"]:

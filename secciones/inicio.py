@@ -55,7 +55,7 @@ st.markdown(
     '<div class="pt-texto pt-rev"><div class="pt-kicker">De la peladora manual al lazo cerrado</div>'
     '<div class="pt-h2" role="heading" aria-level="2">Del lote sin pelar a la bandeja, <em>sin vigilar el reloj.</em></div>'
     '<p class="pt-lead">Se partió de una peladora de disco abrasivo existente y se la rediseñó en torno a cinco componentes '
-    'que miden, deciden y actúan. El resultado es un pelado por resultado, no por tiempo fijo.</p></div>'
+    'que miden, deciden y actúan. Así, el pelado termina cuando la papa está lista y no cuando vence un tiempo fijo.</p></div>'
     f'<figure class="pt-foto g3"><img src="{I("cad.webp")}" alt="Modelo CAD isométrico de PotaTech" style="object-fit:contain;background:#f6f4ef">'
     '<figcaption>Modelo CAD V17<span>Cámara fija de acero inoxidable</span></figcaption></figure>'
     f'<figure class="pt-foto g4"><img src="{I("corte.webp")}" alt="Corte A-A del ensamble" style="object-fit:cover;object-position:top;background:white">'
@@ -133,7 +133,9 @@ estilo.titulo_seccion("Pruébalo", "Simula un lote", "Ajusta la carga, el umbral
                       "caso, cuando vence el temporizador.", ancla="simula-un-lote")
 with st.container(key="simulador"):
     a, b, c, d = st.columns(4)
-    masa = a.slider("Masa del lote (kg)", 2.0, 11.34, 11.34, 0.1, help="Lectura de la celda de carga. Máximo: 25 lb.")
+    masas = [round(2 + 0.1 * i, 1) for i in range(94)] + [11.34]
+    masa = a.select_slider("Masa del lote (kg)", masas, 11.34, format_func=lambda v: estilo.num(v, 2 if v == 11.34 else 1),
+                           help="Lectura de la celda de carga. Máximo: 25 lb.")
     objetivo = b.slider("Umbral de pelado (%)", 80, 98, 92, 1, help="Índice RGB al que el ESP32 da por terminado el pelado.")
     frecuencia = c.slider("Frecuencia del variador (Hz)", 30, 60, 60, 1,
                           help="A 60 Hz, frecuencia de la red ecuatoriana, el disco gira a unas 390 rpm; la velocidad es "
@@ -148,8 +150,9 @@ with st.container(key="simulador"):
     m2.metric("Grado de pelado final", f"{sim.P.max():.0f} %",
               "detenido por el umbral" if sim.attrs["motivo"] == "umbral" else "detenido por el temporizador",
               delta_color="off" if sim.attrs["motivo"] == "umbral" else "inverse", delta_arrow="off")
-    m3.metric("Pérdida de pulpa estimada", f"{(1 - sim.masa.iloc[-1] / masa) * 100:.1f} %".replace(".", ","))
-    m4.metric("Rendimiento", f"{masa / (t_ciclo / 3600):.0f} kg/h", "por lote", delta_color="off", delta_arrow="off")
+    m3.metric("Pérdida de pulpa estimada", f"{(1 - sim.masa.iloc[-1] / masa) * 100:.1f} %".replace(".", ","),
+              "de la masa cargada", delta_color="off", delta_arrow="off")
+    m4.metric("Rendimiento", f"{masa / (t_ciclo / 3600):.0f} kg/h", "carga ÷ duración", delta_color="off", delta_arrow="off")
 
     fig = make_subplots(rows=3, cols=1, shared_xaxes=True, vertical_spacing=0.06, row_heights=[0.5, 0.28, 0.22],
                         subplot_titles=("Índice de pelado leído por el sensor RGB (%)", "Frecuencia del variador (Hz)",
@@ -159,10 +162,10 @@ with st.container(key="simulador"):
     fig.add_hline(y=objetivo, line=dict(color=NARANJA, dash="dash", width=1.5), row=1, col=1,
                   annotation_text=f"Umbral {objetivo} %", annotation_position="bottom left",
                   annotation_font=dict(color=TINTA_2, size=11))
-    fig.add_trace(go.Scatter(x=sim.t, y=sim.f, mode="lines", line=dict(color=VERDE_MARCA, width=2, shape="hv"),
+    fig.add_trace(go.Scatter(x=sim.t, y=sim.f, mode="lines", line=dict(color=TINTA, width=2, shape="hv"),
                              name="Variador", hovertemplate="t = %{x:.0f} s<br>%{y:.0f} Hz<extra></extra>"), 2, 1)
-    fig.add_trace(go.Scatter(x=sim.t, y=sim.valvula, mode="lines", line=dict(color=AQUA, width=0, shape="hv"),
-                             fill="tozeroy", fillcolor="rgba(0,184,148,0.35)", name="Válvula",
+    fig.add_trace(go.Scatter(x=sim.t, y=sim.valvula, mode="lines", line=dict(color=AZUL, width=0, shape="hv"),
+                             fill="tozeroy", fillcolor="rgba(31,112,72,0.22)", name="Válvula",
                              hovertemplate="t = %{x:.0f} s<br>%{customdata}<extra></extra>",
                              customdata=["Abierta" if v else "Cerrada" for v in sim.valvula]), 3, 1)
     fin = sim.attrs["fin_pelado"]

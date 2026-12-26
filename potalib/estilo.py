@@ -11,15 +11,16 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
-# Paleta categórica validada para daltonismo (orden fijo, nunca rotado).
-AZUL, NARANJA, AQUA = "#257de0", "#f47230", "#00b894"
+# Paleta categórica de la marca, validada para daltonismo (orden fijo, nunca rotado): verde y ámbar separan
+# bien por luminosidad (ΔE CVD 22,9). Se conservan los nombres históricos de las constantes.
+AZUL, NARANJA, AQUA = "#1f7048", "#e8a33d", "#2b3a33"
 VERDE_MARCA, VERDE_OSCURO = "#1f5e3b", "#123826"
 CREMA, CREMA_CLARO, AMBAR, SALVIA = "#f3e3d3", "#faf5ee", "#f2b24c", "#dde8df"
 TINTA, TINTA_2, TINTA_3 = "#18201c", "#5b645f", "#8a928d"
 BORDE, SUPERFICIE = "#e8e4dc", "#f6f4ef"
 GRIS_MEDIO = "#efefef"
-SECUENCIAL = ["#eef5fe", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-DIVERGENTE = [[0.0, "#c43c3d"], [0.5, GRIS_MEDIO], [1.0, "#1b64be"]]
+SECUENCIAL = ["#eef6f1", "#d2e8da", "#a9d3b8", "#7dbb95", "#52a073", "#2f8457", "#1f6a45", "#134a30"]
+DIVERGENTE = [[0.0, "#b5452b"], [0.5, GRIS_MEDIO], [1.0, "#1f7048"]]
 
 COLOR_SEGMENTO = {"Negocio de alimentos": AZUL, "Hogar": NARANJA, "No cocina / no consume papa": "#9aa19c"}
 
@@ -31,11 +32,12 @@ pio.templates["potatech"] = go.layout.Template(
         font=dict(family="Inter, system-ui, -apple-system, Segoe UI, sans-serif", size=13, color=TINTA),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        colorway=[AZUL, NARANJA, AQUA, "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"],
-        margin=dict(l=16, r=20, t=56, b=20),
-        title=dict(font=dict(size=15, color=TINTA, family="Manrope, Inter, sans-serif"), x=0, xanchor="left", y=0.98),
-        xaxis=dict(gridcolor="#eeebe5", zeroline=False, linecolor=BORDE, tickfont=dict(color=TINTA_2)),
-        yaxis=dict(gridcolor="#eeebe5", zeroline=False, linecolor=BORDE, tickfont=dict(color=TINTA_2)),
+        colorway=[AZUL, NARANJA, "#8a928d", AQUA],
+        margin=dict(l=20, r=22, t=56, b=20),
+        title=dict(font=dict(size=15, color=TINTA, family="Manrope, Inter, sans-serif"), x=0, xanchor="left", y=0.98,
+                   pad=dict(l=14)),
+        xaxis=dict(automargin=True, ticklabelstandoff=4, gridcolor="#eeebe5", zeroline=False, linecolor=BORDE, tickfont=dict(color=TINTA_2)),
+        yaxis=dict(automargin=True, ticklabelstandoff=6, gridcolor="#eeebe5", zeroline=False, linecolor=BORDE, tickfont=dict(color=TINTA_2)),
         hoverlabel=dict(bgcolor="white", bordercolor=BORDE, font=dict(color=TINTA, size=12)),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font=dict(color=TINTA_2)),
         bargap=0.35,
@@ -92,8 +94,10 @@ div[data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; }}
 .pt-btn-2:hover {{ background: white; }}
 
 /* Portada a pantalla completa */
-.pt-portada {{ position: relative; overflow: hidden; border-radius: 32px; margin-top: -8px;
-  min-height: calc(100vh - 112px); display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+[data-testid="stMain"] {{ overflow-x: hidden; }}
+.pt-portada {{ position: relative; overflow: hidden; border-radius: 0 0 40px 40px;
+  width: 100vw; margin-left: calc(50% - 50vw); margin-top: -3.2rem;
+  min-height: calc(100vh - 60px); display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
   padding: clamp(28px, 5vh, 56px) clamp(18px, 4vw, 48px) 0;
   background: radial-gradient(90% 80% at 50% 78%, #f6e6d6 0%, #f3e2d2 45%, #ead5c1 100%); }}
 .pt-pills {{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; animation: ptSube .8s var(--pt-ease) both; }}
@@ -230,13 +234,14 @@ div[data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; }}
 /* Celular */
 @media (max-width: 760px) {{
   .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
-  .pt-portada {{ border-radius: 24px; min-height: auto; padding-top: 30px; }}
-  .pt-escena img.pt-maquina {{ height: 300px; }}
-  .pt-flota {{ padding: 8px 11px; font-size: .74rem; max-width: 150px; border-radius: 14px; }}
-  .pt-flota b {{ font-size: .82rem; }}
-  .pt-flota.f1 {{ left: 0; top: 10%; }}
-  .pt-flota.f3 {{ right: 0; top: 42%; }}
-  .pt-flota.f2, .pt-flota.f4 {{ display:none; }}
+  .pt-portada {{ border-radius: 0 0 28px 28px; min-height: auto; padding: 30px 16px 18px; }}
+  .pt-escena {{ flex-wrap: wrap; gap: 8px; justify-content: center; }}
+  .pt-escena img.pt-maquina {{ height: 290px; width: 100%; flex: 0 0 100%; object-fit: contain; }}
+  .pt-flota {{ position: static; padding: 9px 12px; font-size: .76rem; max-width: none; border-radius: 14px;
+    flex: 0 0 calc(50% - 4px); box-sizing: border-box; animation: ptPop .8s var(--pt-ease) both; }}
+  .pt-flota b {{ font-size: .84rem; }}
+  .pt-credito {{ position: static; display:block; margin: 10px auto 0; width: fit-content; }}
+  .pt-banda-num {{ display: none; }}
   .pt-galeria {{ display:grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }}
   .pt-galeria .pt-texto {{ grid-column: 1 / -1; order: -1; margin-bottom: 8px; }}
   .pt-foto {{ position: static; width: auto; transform: none !important; }}
@@ -324,4 +329,4 @@ def pie() -> None:
 def grafico(fig: go.Figure, alto: int | None = None) -> None:
     if alto:
         fig.update_layout(height=alto)
-    st.plotly_chart(fig, use_container_width=True, config=CONFIG_PLOTLY)
+    st.plotly_chart(fig, use_container_width=True, config=CONFIG_PLOTLY, theme=None)
