@@ -21,7 +21,7 @@ st.markdown(
     '<div class="pt-pills"><span class="pt-pill">Diseño de Máquinas · EPN</span><span class="pt-pill">Lazo cerrado</span>'
     '<span class="pt-pill">25 lb por lote</span></div>'
     '<div class="pt-display" role="heading" aria-level="1">La peladora que sabe<br><em>cuándo detenerse.</em></div>'
-    '<p class="pt-sub">PotaTech pesa cada lote, regula el agua y la velocidad del disco abrasivo y termina el pelado '
+    '<p class="pt-sub">PotaTech pesa cada lote, abre el agua solo mientras pela, mantiene el disco abrasivo a velocidad constante y termina el pelado '
     'cuando el sensor de color confirma que la papa está lista. Sin vigilar el reloj.</p>'
     '<div class="pt-botones"><a class="pt-btn pt-btn-1" href="#simula-un-lote" target="_self">Simular un lote →</a>'
     '<a class="pt-btn pt-btn-2" href="#como-funciona" target="_self">Ver cómo funciona</a></div>'
@@ -30,7 +30,7 @@ st.markdown(
     '<div class="pt-flota f1"><b><span class="pt-dot"></span>Celda de carga</b>pesa el lote y bloquea sobre 11,34 kg</div>'
     '<div class="pt-flota f2"><b><span class="pt-dot"></span>Electroválvula</b>agua solo mientras pela</div>'
     '<div class="pt-flota f3"><b><span class="pt-dot"></span>Sensor RGB</b>mide el grado de pelado</div>'
-    '<div class="pt-flota f4"><b><span class="pt-dot"></span>≈ 390 rpm</b>disco a 60 Hz con variador</div>'
+    '<div class="pt-flota f4"><b><span class="pt-dot"></span>≈ 303 rpm</b>disco a 50 Hz con variador</div>'
     '</div><span class="pt-credito">Render conceptual del modelo V17</span></section>',
     unsafe_allow_html=True,
 )
@@ -82,7 +82,7 @@ st.markdown(
     f'<figure><img src="{I("render_tapa.webp")}" alt="Tapa con abertura de carga y seguro"><figcaption>Tapa con abertura de carga · render conceptual</figcaption></figure></article>'
     '<article class="pt-panel pt-c3"><div><div class="pt-num">03 · PELA Y OBSERVA</div>'
     '<div class="pt-ph">El color le dice cómo va.</div>'
-    '<p>El disco abrasivo gira a unas 390 rpm mientras el sensor RGB muestrea la superficie de los tubérculos y el '
+    '<p>El disco abrasivo gira a unas 303 rpm mientras el sensor RGB muestrea la superficie de los tubérculos y el '
     'controlador calcula el índice de pelado <i>P(t)</i>.</p><span class="pt-tag2">Sensor RGB</span></div>'
     '<div class="pt-rgb"><div class="pt-papa"></div><div class="pt-barra"><span class="pt-llena"></span><i style="left:92%"></i></div>'
     '<div class="pt-escala"><span>0 %</span><span>índice de pelado <b>P(t)</b></span><span>100 %</span></div>'
@@ -117,7 +117,7 @@ with der:
 st.write("")
 cols = st.columns(5)
 componentes = [
-    ("Celda de carga", "Mide la masa del lote al cargarlo, bloquea el arranque si supera 11,34 kg y ajusta los parámetros iniciales.", "Sensor"),
+    ("Celda de carga", "Mide la masa del lote al cargarlo, bloquea el arranque si supera 11,34 kg y estima el tiempo de pelado según la masa.", "Sensor"),
     ("Sensor RGB", "Estima el grado de pelado por el color de la superficie y señala el instante de detención.", "Sensor"),
     ("ESP32", "Ejecuta la secuencia, compara con los umbrales, aplica los temporizadores de seguridad y registra cada lote.", "Controlador"),
     ("Variador de frecuencia", "Arranca y detiene el motor con rampas, fija la velocidad del disco y lo protege de sobrecargas.", "Actuador"),
@@ -137,9 +137,9 @@ with st.container(key="simulador"):
     masa = a.select_slider("Masa del lote (kg)", masas, 11.34, format_func=lambda v: estilo.num(v, 2 if v == 11.34 else 1),
                            help="Lectura de la celda de carga. Máximo: 25 lb.")
     objetivo = b.slider("Umbral de pelado (%)", 80, 98, 92, 1, help="Índice RGB al que el ESP32 da por terminado el pelado.")
-    frecuencia = c.slider("Frecuencia del variador (Hz)", 30, 60, 60, 1,
-                          help="A 60 Hz, frecuencia de la red ecuatoriana, el disco gira a unas 390 rpm; la velocidad es "
-                               "proporcional a la frecuencia.")
+    frecuencia = c.slider("Frecuencia del variador (Hz)", 30, 50, 50, 1,
+                          help="50 Hz es el valor nominal y máximo: el disco gira a unas 303 rpm. La velocidad es "
+                               "proporcional a la frecuencia y no depende de la masa del lote.")
     t_max = d.slider("Temporizador de seguridad (min)", 3, 15, 10, 1, help="Duración máxima del pelado.")
 
     sim = simular_lote(masa, objetivo / 100, frecuencia, t_max_s=t_max * 60)
@@ -174,7 +174,7 @@ with st.container(key="simulador"):
     fig.add_annotation(x=fin, y=30, text="Descarga con<br>disco lento ", showarrow=False, xanchor="right", row=2, col=1,
                        font=dict(size=10, color=TINTA_2))
     fig.update_yaxes(range=[0, 102], row=1, col=1)
-    fig.update_yaxes(range=[0, 65], row=2, col=1)
+    fig.update_yaxes(range=[0, 55], tickvals=[0, 25, 50], row=2, col=1)
     fig.update_yaxes(range=[0, 1.15], tickvals=[0, 1], ticktext=["Cerrada", "Abierta"], row=3, col=1)
     fig.update_xaxes(title_text="Tiempo (s)", row=3, col=1)
     fig.update_layout(height=560, showlegend=False, hovermode="x unified", margin=dict(t=40))
@@ -183,8 +183,8 @@ with st.container(key="simulador"):
     estilo.nota(
         "Simulación ilustrativa: el pelado se modela como un proceso de primer orden y la pérdida de pulpa crece con el "
         "tiempo de contacto. Las constantes son supuestos para explicar la lógica de control, no mediciones de la máquina; "
-        "se reemplazarán con los ensayos de la segunda fase. Velocidad del disco estimada con la placa del motor "
-        "(1110 rpm a 60 Hz) y las poleas de 54 mm y 154 mm: 1110 × 54/154 ≈ 390 rpm."
+        "se reemplazarán con los ensayos de la segunda fase. Velocidad del disco estimada con el motor a 50 Hz "
+        "(910 rpm) y los diámetros de referencia de las poleas, 50 mm y 150 mm: 910 × 50/150 ≈ 303 rpm."
     )
 
 with st.expander("Secuencia de control del ESP32"):

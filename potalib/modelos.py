@@ -16,7 +16,7 @@ NECESIDADES = [
          respuesta="Ciclo automático: el sensor RGB detiene el pelado en cuanto se alcanza el grado objetivo."),
     dict(id="N2", necesidad="Minimizar la pérdida de pulpa",
          evidencia={"N_P9": ["Reducción del desperdicio de papa"], "H_P4": ["La suciedad o desperdicio al pelar"]},
-         respuesta="Parada por grado de pelado (RGB) y velocidad regulada por el variador: se evita sobrepelar."),
+         respuesta="Parada por grado de pelado (RGB) con el disco a velocidad nominal fijada por el variador: se evita sobrepelar."),
     dict(id="N3", necesidad="Precio de adquisición accesible",
          evidencia={"N_P9": ["Precio de adquisición"], "N_P10": ["Precio demasiado alto"],
                     "H_P9": ["Precio accesible"], "H_P10": ["El precio podría ser elevado"]},
@@ -43,14 +43,14 @@ NECESIDADES = [
     dict(id="N9", necesidad="Capacidad ajustable al volumen",
          evidencia={"N_P10": ["Mi volumen de papa no justifica la compra"],
                     "H_P10": ["No consumo suficiente papa como para justificarlo"]},
-         respuesta="La celda de carga mide cada lote (hasta 25 lb) y ajusta agua, velocidad y tiempo a la masa real."),
+         respuesta="La celda de carga mide cada lote (hasta 25 lb) y el tiempo de pelado se ajusta a la masa real; la velocidad es la misma para cualquier carga."),
     dict(id="N10", necesidad="Bajo consumo de agua y energía",
          evidencia={"N_P9": ["Bajo consumo de energía", "Bajo consumo de agua"], "N_P10": ["Alto consumo de energía"]},
-         respuesta="Agua solo durante el pelado (electroválvula) y motor a la velocidad necesaria (variador)."),
+         respuesta="Agua solo durante el pelado (electroválvula) y motor a velocidad nominal con arranque en rampa (variador)."),
     dict(id="N11", necesidad="Durabilidad y mantenimiento sencillo",
          evidencia={"N_P9": ["Facilidad de mantenimiento"], "N_P10": ["Costos de mantenimiento"],
                     "H_P9": ["Durabilidad de los materiales"]},
-         respuesta="Arranque suave con variador (menos esfuerzo en correa y rodamientos) y registro de ciclos en el ESP32."),
+         respuesta="Arranque suave con variador (menos esfuerzo en las correas y los rodamientos) y registro de ciclos en el ESP32."),
 ]
 
 DESCARTADAS = {
@@ -142,19 +142,20 @@ def qfd(pesos: pd.Series, relaciones: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------------------
 # 3. Lazo cerrado: simulación ilustrativa de un lote.
 # ---------------------------------------------------------------------------
-def simular_lote(masa_kg: float, objetivo: float, frecuencia_hz: float, t_max_s: float = 600,
+def simular_lote(masa_kg: float, objetivo: float, frecuencia_hz: float = 50.0, t_max_s: float = 600,
                  f_descarga_hz: float = 15.0, dt: float = 1.0) -> pd.DataFrame:
     """Modelo didáctico de primer orden (parámetros supuestos, no medidos).
 
     Grado de pelado: dP/dt = k·(1 − P), con k proporcional a la velocidad del disco
-    y decreciente con la masa del lote. La pérdida de pulpa crece con el tiempo de contacto.
+    y decreciente con la masa del lote. La velocidad no depende de la masa: un lote mayor
+    solo tarda más. La pérdida de pulpa crece con el tiempo de contacto.
     Estados: tara y carga → arranque (rampa del variador y apertura de la electroválvula)
     → pelado → detención (P ≥ umbral o temporizador de seguridad: se cierra la válvula
     y el variador reduce la velocidad) → descarga con el disco en giro lento.
     """
-    rpm_disco_60 = 1110 * 54 / 154            # motor de placa a 60 Hz y poleas de 54 y 154 mm (≈ 390 rpm)
-    rpm = rpm_disco_60 * frecuencia_hz / 60
-    k = 0.0105 * (rpm / 390) * (11.34 / max(masa_kg, 0.5)) ** 0.35   # 1/s, supuesto
+    rpm_disco_50 = 910 * 50 / 150             # motor a 50 Hz y poleas de 50 y 150 mm de diámetro de referencia (≈ 303 rpm)
+    rpm = rpm_disco_50 * frecuencia_hz / 50
+    k = 0.0105 * (rpm / rpm_disco_50) * (11.34 / max(masa_kg, 0.5)) ** 0.35   # 1/s, supuesto (caso base: 50 Hz)
     rampa, t_carga, t_descarga = 4.0, 3.0, 15.0
     t, p, filas, fin_pelado, motivo = 0.0, 0.0, [], None, "umbral"
     while True:
@@ -171,7 +172,7 @@ def simular_lote(masa_kg: float, objetivo: float, frecuencia_hz: float, t_max_s:
                 motivo = "umbral" if p >= objetivo else "temporizador"
             fase, f_act, valv = "Descarga", min(f_descarga_hz, frecuencia_hz), 0
         contacto = min(t, fin_pelado if fin_pelado is not None else t) - t_carga
-        perdida = 1.2 + 0.0085 * max(contacto, 0) * (frecuencia_hz / 60) if t >= t_carga else 0.0
+        perdida = 1.2 + 0.0085 * max(contacto, 0) * (frecuencia_hz / 50) if t >= t_carga else 0.0
         filas.append(dict(t=t, fase=fase, P=min(p, 1.0) * 100, f=f_act, valvula=valv,
                           masa=masa_kg * (1 - perdida / 100)))
         if fin_pelado is not None and t - fin_pelado >= t_descarga:

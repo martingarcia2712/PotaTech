@@ -41,7 +41,7 @@
 <!-- celda de carga (prealimentación) -->
 <rect class="b sen" x="425" y="18" width="124" height="42"/><text class="t" x="487" y="37" text-anchor="middle">Celda de carga</text><text class="s" x="487" y="51" text-anchor="middle">masa del lote</text>
 <path class="ff" d="M487,110 V62" marker-end="url(#aro)"/>
-<path class="ff" d="M425,39 H215 V116" marker-end="url(#aro)"/><text class="s" x="226" y="32">masa m → agua y velocidad</text>
+<path class="ff" d="M425,39 H215 V116" marker-end="url(#aro)"/><text class="s" x="226" y="32">masa m → tiempo de pelado</text>
 <!-- electroválvula -->
 <rect class="b act" x="295" y="200" width="98" height="44"/><text class="t" x="344" y="219" text-anchor="middle">Electroválvula</text><text class="s" x="344" y="234" text-anchor="middle">agua</text>
 <path class="ln" d="M215,166 V222 H293" marker-end="url(#ar)"/>
