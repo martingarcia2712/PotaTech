@@ -31,7 +31,7 @@ st.markdown(
     '<div class="pt-flota f2"><b><span class="pt-dot"></span>Electroválvula</b>agua solo mientras pela</div>'
     '<div class="pt-flota f3"><b><span class="pt-dot"></span>Sensor RGB</b>mide el grado de pelado</div>'
     '<div class="pt-flota f4"><b><span class="pt-dot"></span>≈ 303 rpm</b>disco a 50 Hz con variador</div>'
-    '</div><span class="pt-credito">Render conceptual del modelo V17</span></section>',
+    '</div><span class="pt-credito">Render conceptual de PotaTech</span></section>',
     unsafe_allow_html=True,
 )
 
@@ -57,7 +57,7 @@ st.markdown(
     '<p class="pt-lead">Se partió de una peladora de disco abrasivo existente y se la rediseñó en torno a cinco componentes '
     'que miden, deciden y actúan. Así, el pelado termina cuando la papa está lista y no cuando vence un tiempo fijo.</p></div>'
     f'<figure class="pt-foto g3"><img src="{I("cad.webp")}" alt="Modelo CAD isométrico de PotaTech" style="object-fit:contain;background:#f6f4ef">'
-    '<figcaption>Modelo CAD V17<span>Cámara fija de acero inoxidable</span></figcaption></figure>'
+    '<figcaption>Modelo CAD<span>Cámara fija de acero inoxidable</span></figcaption></figure>'
     f'<figure class="pt-foto g4"><img src="{I("corte.webp")}" alt="Corte A-A del ensamble" style="object-fit:cover;object-position:top;background:white">'
     '<figcaption>Corte A-A<span>Disco, transmisión y motor</span></figcaption></figure>'
     '</section>',
@@ -112,7 +112,7 @@ with izq:
     components.html((Path(__file__).resolve().parents[1] / "assets" / "lazo.svg").read_text(encoding="utf-8"), height=330)
 with der:
     st.image(str(Path(__file__).resolve().parents[1] / "assets" / "isometrico.png"),
-             caption="Modelo CAD vigente: cámara fija de acero inoxidable, tapa con abertura de carga, compuerta y bandeja de descarga.", use_container_width=True)
+             caption="Modelo CAD de PotaTech: cámara fija de acero inoxidable, tapa con abertura de carga, compuerta y bandeja de descarga.", use_container_width=True)
 
 st.write("")
 cols = st.columns(5)
